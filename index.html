@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#0f172a">
+<link rel="manifest" href="manifest.json">
 <title>Volleyball Lean & Power Tracker (84kg → 78kg)</title>
 <style>
   :root {
@@ -462,6 +463,11 @@ function clearWeights() {
   save(); render();
 }
 render();
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js");
+}
 </script>
 </body>
 </html>
