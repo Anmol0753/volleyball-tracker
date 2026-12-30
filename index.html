@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0f172a">
+<title>Volleyball Lean & Power Tracker (84kg → 78kg)</title>
+<style>
+  :root {
+    --bg: #0f172a; --card: #1e293b; --card2: #273549; --accent: #38bdf8;
+    --green: #34d399; --amber: #fbbf24; --red: #f87171; --text: #f1f5f9; --muted: #94a3b8;
+  }
+  * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+  body { background: var(--bg); color: var(--text); margin: 0; padding: 14px; max-width: 680px; margin-inline: auto; }
+  h1 { font-size: 1.18rem; margin: 0 0 4px; }
+  .sub { color: var(--muted); font-size: 0.82rem; margin-bottom: 12px; }
+  .card { background: var(--card); border-radius: 12px; padding: 14px; margin-bottom: 12px; border: 1px solid #334155; }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+  .tabs { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 12px; }
+  button { background: var(--card2); color: var(--text); border: 1px solid #475569; padding: 7px 10px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.8rem; }
+  button.active { background: var(--accent); color: #0f172a; border-color: var(--accent); }
+  button.green { background: var(--green); color: #0f172a; border-color: var(--green); }
+  button.warn-btn { background: var(--amber); color: #0f172a; border-color: var(--amber); }
+  button.danger { color: var(--red); border-color: #7f1d1d; padding: 4px 8px; font-size: 0.75rem; }
+  .badge { background: var(--card2); padding: 4px 10px; border-radius: 999px; font-size: 0.76rem; color: var(--accent); font-weight: 600; }
+  .ref-box { background: #162032; border-left: 3px solid var(--accent); padding: 8px 10px; border-radius: 6px; font-size: 0.8rem; color: #cbd5e1; margin: 8px 0; line-height: 1.45; }
+  .item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; border-bottom: 1px solid #334155; font-size: 0.86rem; }
+  .item:last-child { border-bottom: none; }
+  input[type="text"], input[type="number"], select {
+    background: var(--card2); border: 1px solid #475569; color: var(--text);
+    padding: 8px; border-radius: 8px; font-size: 0.84rem;
+  }
+  .grow { flex: 1; min-width: 140px; }
+  .water-bar { height: 10px; background: var(--card2); border-radius: 999px; overflow: hidden; margin: 10px 0; }
+  .water-fill { height: 100%; background: var(--accent); transition: width 0.2s; }
+  .feedback { background: #162032; padding: 10px; border-radius: 8px; margin-top: 10px; font-size: 0.82rem; line-height: 1.5; border: 1px solid #334155; }
+  .ok { color: var(--green); }
+  .warn { color: var(--amber); }
+  .bad { color: var(--red); }
+  .small { font-size: 0.78rem; color: var(--muted); }
+  table { width: 100%; border-collapse: collapse; font-size: 0.84rem; margin-top: 8px; }
+  td, th { text-align: left; padding: 6px; border-bottom: 1px solid #334155; }
+</style>
+</head>
+<body>
+
+<div class="row" style="margin-bottom:4px;">
+  <h1>🏐 Volleyball Lean & Power Tracker</h1>
+  <div class="row">
+    <button onclick="adjustWeek(-1)">◀ -1 Wk</button>
+    <button id="nextWkBtn" onclick="manualNewWeek()">🔄 +1 Wk</button>
+  </div>
+</div>
+<div class="sub" id="weekBanner">Week 1 of 12 • 84.0 kg → 78.0 kg • Auto-resets every Monday</div>
+
+<div class="tabs" id="dayTabs"></div>
+
+<div class="card">
+  <div class="row">
+    <div>
+      <strong id="dayTitle" style="font-size:1.02rem;"></strong>
+      <div class="small" id="dayMeta"></div>
+    </div>
+    <div class="row">
+      <button id="gearBtn" onclick="toggleGear()">🏋️ Dumbbells</button>
+      <button id="gameBtn" onclick="toggleGame()" style="display:none;">🏐 Playing VB</button>
+    </div>
+  </div>
+
+  <div class="ref-box" id="planRef"></div>
+
+  <div class="row" style="margin-top:8px;">
+    <select id="exPreset" onchange="fillPreset()" style="max-width:100%;">
+      <option value="">+ Quick-pick planned exercise or type custom...</option>
+    </select>
+  </div>
+  <div class="row" style="margin-top:6px;">
+    <input type="text" id="exInput" class="grow" placeholder="e.g. Bulgarian Split Squat 12.5kg - 3x9">
+    <button class="green" onclick="addExercise()">Log Exercise</button>
+  </div>
+
+  <div id="exLogList" style="margin-top:8px;"></div>
+  <div class="feedback" id="exFeedback"></div>
+</div>
+
+<div class="card">
+  <strong>🍽️ Custom Diet Log & Rule Checker</strong>
+  <div class="ref-box">
+    <strong>Your Rules:</strong> ½ plate sabzi/salad • ¼ paneer/rajma/dal/dahi first • Max 2 rotis (1–1.5 at dinner) • Max 1 glass (250 ml) full-cream milk (no sugar) • Zero salty evening snacks
+  </div>
+  <div class="row" style="margin-top:8px;">
+    <select id="mealSlot">
+      <option value="Morning">Morning</option>
+      <option value="Lunch">Lunch</option>
+      <option value="Evening">Evening</option>
+      <option value="Dinner">Dinner</option>
+    </select>
+    <input type="text" id="mealInput" class="grow" placeholder="e.g. 2 rotis, rajma, aloo-parwal, salad">
+    <button class="green" onclick="addMeal()">Log Meal</button>
+  </div>
+
+  <div id="mealLogList" style="margin-top:8px;"></div>
+  <div class="feedback" id="dietFeedback"></div>
+</div>
+
+<div class="card">
+  <div class="row">
+    <strong>💧 Daily Water (<span id="waterTarget">2.0</span> L Target)</strong>
+    <span class="badge" id="waterLabel">0.0 L / 2.0 L</span>
+  </div>
+  <div class="water-bar"><div class="water-fill" id="waterFill" style="width:0%"></div></div>
+  <div class="row">
+    <button onclick="addWater(0.25)">+250 ml Glass</button>
+    <button onclick="addWater(0.5)">+500 ml Bottle</button>
+    <button onclick="resetWater()">Reset Today</button>
+  </div>
+</div>
+
+<div class="card">
+  <strong>⚖️ Friday AM Weigh-In Log (Permanent History)</strong>
+  <div class="row" style="margin-top:8px;">
+    <input type="number" id="weightInput" step="0.1" placeholder="e.g. 83.0">
+    <button class="green" onclick="logWeight()">Save Friday Weight</button>
+    <button id="clearWBtn" onclick="clearWeights()">Clear Log</button>
+  </div>
+  <div style="font-size:0.84rem;color:var(--amber);margin-top:8px;" id="milestoneText"></div>
+  <table>
+    <thead><tr><th>Date / Entry</th><th>Weight (kg)</th><th>Change</th></tr></thead>
+    <tbody id="weightTable"></tbody>
+  </table>
+</div>
+
+<script>
+const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const PLAN = {
+  Mon: {
+    title: "Monday — Strength & Vertical Power (~40m)",
+    kcal: "~2,300 kcal", water: 2.0, type: "strength",
+    db: [
+      "Speed Squat to Tiptoe (2×7.5kg): 3×8 (no jump)",
+      "Bulgarian Split Squat (2×12.5kg): 3×8–10/leg",
+      "Staggered Dumbbell Row (12.5kg): 3×10–12/arm",
+      "Dumbbell Floor Press (2×12.5kg): 3×10–15",
+      "Single-Leg Calf Raise (12.5kg): 3×12–15/leg",
+      "Side Plank: 3×30s/side"
+    ],
+    bw: [
+      "Bodyweight Speed Squat to Tiptoe: 3×12 (no jump)",
+      "Rear-Foot Elevated Split Squat (chair/bed): 3×12/leg",
+      "Floor Prone Y-T-W Raises: 3×12",
+      "Slow Push-Ups (3-sec down): 3×12–15",
+      "Single-Leg Stair Calf Raise: 3×15–20/leg",
+      "Side Plank: 3×35s/side"
+    ]
+  },
+  Tue: {
+    title: "Tuesday — Low-Impact Cardio & Shoulder Care",
+    kcal: "~2,150 kcal", water: 2.0, type: "cardio",
+    db: ["Brisk Walk or Cycling: 30–35 min", "Side-Lying External Rotation (bottle): 2×15/arm", "Glute Bridges (3×15) + Front Plank (3×30s)"],
+    bw: ["Brisk Walk or Cycling: 30–35 min", "Side-Lying External Rotation (bottle): 2×15/arm", "Glute Bridges (3×15) + Front Plank (3×30s)"]
+  },
+  Wed: {
+    title: "Wednesday — Active Recovery",
+    kcal: "~2,100 kcal", water: 1.0, type: "rest",
+    db: ["7,000–9,000 daily steps", "Gentle hip, calf & shoulder stretching (10 min)"],
+    bw: ["7,000–9,000 daily steps", "Gentle hip, calf & shoulder stretching (10 min)"]
+  },
+  Thu: {
+    title: "Thursday — Lateral Agility & Posterior Chain (~40m)",
+    kcal: "~2,300 kcal", water: 2.0, type: "strength",
+    db: [
+      "Fast Lateral Lunge (1×12.5kg): 3×8/leg",
+      "Dumbbell RDL (2×12.5kg): 3×10–12",
+      "Dumbbell Thruster (2×7.5kg): 3×8",
+      "Bent-Over Rear-Delt Flye (7.5kg): 3×12–15",
+      "Dead Bug (7.5kg): 3×8/side"
+    ],
+    bw: [
+      "Fast Bodyweight Lateral Lunge: 3×12/leg",
+      "Single-Leg Bodyweight RDL + Glute Bridge: 3×12/leg",
+      "Squat to Pike Push-Up: 3×10",
+      "Prone Swimmers: 3×12",
+      "Bodyweight Dead Bug: 3×10/side"
+    ]
+  },
+  Fri: {
+    title: "Friday — Pre-Game Freshness",
+    kcal: "~2,150 kcal", water: 1.0, type: "rest",
+    db: ["Light walking only (6,000–8,000 steps — keep legs fresh)"],
+    bw: ["Light walking only (6,000–8,000 steps — keep legs fresh)"]
+  },
+  Sat: {
+    title: "Saturday — Weekend Volleyball / Backup Cardio",
+    kcal: "~2,400 kcal (Game) / ~2,150 kcal (Off)", water: 2.0, type: "weekend",
+    game: ["Volleyball session (60–90 min)", "Post-game calf & hip stretching"],
+    off: ["Brisk Walk or Cycling: 35–40 min"]
+  },
+  Sun: {
+    title: "Sunday — Weekend Volleyball / Full Rest",
+    kcal: "~2,400 kcal (Game) / ~2,100 kcal (Off)", water: 2.0, type: "weekend",
+    game: ["Volleyball session (60–90 min)", "Post-game gentle stretching"],
+    off: ["Complete rest day (steps/mobility only)"]
+  }
+};
+
+function getMondayKey() {
+  const now = new Date();
+  const day = now.getDay();
+  const diff = now.getDate() - day + (day === 0 ? -6 : 1);
+  const mon = new Date(now.setDate(diff));
+  return `${mon.getFullYear()}-${mon.getMonth() + 1}-${mon.getDate()}`;
+}
+function getTodayShort() {
+  return ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][new Date().getDay()];
+}
+
+const currentMonday = getMondayKey();
+let state = JSON.parse(localStorage.getItem("vb_tracker_v3")) || {
+  weekId: currentMonday,
+  weekNum: 1,
+  day: getTodayShort(),
+  noGear: false,
+  weekendGame: { Sat: true, Sun: true },
+  exLogs: {},
+  mealLogs: {},
+  water: {},
+  weights: [{ date: "Start Baseline", w: 84.0 }]
+};
+
+if (state.weekId !== currentMonday) {
+  state.weekId = currentMonday;
+  state.weekNum = (state.weekNum || 1) + 1;
+  state.exLogs = {};
+  state.mealLogs = {};
+  state.water = {};
+  state.day = getTodayShort();
+  localStorage.setItem("vb_tracker_v3", JSON.stringify(state));
+}
+
+let armNextWeek = false, armClearW = false, armTimer1 = null, armTimer2 = null;
+
+function save() { localStorage.setItem("vb_tracker_v3", JSON.stringify(state)); }
+
+function adjustWeek(delta) {
+  const next = Math.max(1, (state.weekNum || 1) + delta);
+  if (next === state.weekNum) return;
+  state.weekNum = next;
+  save(); render();
+}
+
+function manualNewWeek() {
+  const btn = document.getElementById("nextWkBtn");
+  if (!armNextWeek) {
+    armNextWeek = true;
+    btn.textContent = "Tap Again to Reset Wk";
+    btn.classList.add("warn-btn");
+    clearTimeout(armTimer1);
+    armTimer1 = setTimeout(() => {
+      armNextWeek = false;
+      btn.textContent = "🔄 +1 Wk";
+      btn.classList.remove("warn-btn");
+    }, 3500);
+    return;
+  }
+  armNextWeek = false;
+  clearTimeout(armTimer1);
+  btn.textContent = "🔄 +1 Wk";
+  btn.classList.remove("warn-btn");
+  state.exLogs = {};
+  state.mealLogs = {};
+  state.water = {};
+  state.weekNum = (state.weekNum || 1) + 1;
+  save(); render();
+}
+
+function evaluateExercise(d, logs, isWknd) {
+  const info = PLAN[d];
+  const allTxt = logs.join(" ").toLowerCase();
+  if (/jump|pogo|box jump|burpee|skipping/.test(allTxt)) {
+    return `<span class="bad">⚠️ Warning:</span> You logged a jumping exercise. Keep home sessions zero-jump to protect knees & floors—use speed squats to tiptoe instead.`;
+  }
+  if (d === "Fri" && logs.length > 0 && !/walk|step|stretch|mobility/.test(allTxt)) {
+    return `<span class="warn">⚠️ Caution:</span> Heavy training on Friday can make your legs feel sluggish for Saturday volleyball. Keep Friday light.`;
+  }
+  if (logs.length === 0) {
+    if (info.type === "rest" || (isWknd && !state.weekendGame[d])) {
+      return `<span class="ok">✅ Recovery Day:</span> No heavy workout required today—just hit your daily steps and water target.`;
+    }
+    return `<span class="warn">⏳ Pending:</span> Pick an exercise from the dropdown above or type what you actually did today.`;
+  }
+  if (info.type === "strength") {
+    const hasLegs = /squat|lunge|rdl|calf|glute|leg/.test(allTxt);
+    const hasUpper = /row|press|flye|push|y-t-w|swimmer|plank|dead bug/.test(allTxt);
+    if (logs.length >= 4 && hasLegs && hasUpper) {
+      return `<span class="ok">✅ Complete Session (${logs.length} exercises):</span> Both lower-body power and upper-body/core durability covered!`;
+    }
+    return `<span class="warn">👍 Logged (${logs.length} exercises):</span> Make sure you hit both leg/hip work and upper-back/core before finishing.`;
+  }
+  return `<span class="ok">✅ Logged (${logs.length} item${logs.length > 1 ? 's' : ''}):</span> Great work keeping consistent.`;
+}
+
+function evaluateDiet(d, meals) {
+  if (meals.length === 0) {
+    return `<span class="warn">⏳ No meals logged yet:</span> Add what you ate for Morning, Lunch, Evening, or Dinner to check it against your fat-loss rules.`;
+  }
+  const fullText = meals.map(m => `${m.slot}: ${m.text}`).join(" | ").toLowerCase();
+  const notes = [];
+
+  if (/paneer|rajma|dal|dahi|curd|soya|chana|milk|whey|tofu/.test(fullText)) {
+    notes.push(`<span class="ok">✅ Protein source included</span> (paneer/rajma/dal/dahi/milk).`);
+  } else {
+    notes.push(`<span class="warn">⚠️ Low protein check:</span> Add paneer, rajma, thick dal, dahi, or your glass of milk.`);
+  }
+
+  if (/sabzi|parwal|beans|salad|cucumber|veggie|gobi|bhindi|lauki|palak/.test(fullText)) {
+    notes.push(`<span class="ok">✅ Veggies/fiber included</span> for volume and fullness.`);
+  } else {
+    notes.push(`<span class="warn">⚠️ Missing ½-plate veggies:</span> Pair your meal with sabzi or cucumber/onion salad.`);
+  }
+
+  const rotiMatch = fullText.match(/(\d+)\s*roti/);
+  if (rotiMatch && parseInt(rotiMatch[1], 10) >= 3) {
+    notes.push(`<span class="warn">⚠️ Roti portion alert:</span> Try capping at 2 medium rotis per meal (1–1.5 at dinner) so your 2-week weight loss stays on pace.`);
+  }
+
+  const eveningText = meals.filter(m => m.slot === "Evening" || m.slot === "Dinner").map(m => m.text).join(" ").toLowerCase();
+  if (/namkeen|chips|bhujia|samosa|pakora|papad|pickle|achaar|biscuit|mithai|sweet|maggi|momos/.test(eveningText)) {
+    notes.push(`<span class="bad">🚨 Evening trap detected:</span> Salty or fried evening snacks cause morning facial puffiness and stall your 2-week fat loss.`);
+  }
+
+  if (/2\s*glass.*milk|500\s*ml.*milk|sugar/.test(fullText)) {
+    notes.push(`<span class="warn">⚠️ Milk/Sugar check:</span> Stick to 1 glass (250 ml) full-cream milk per day with no added sugar.`);
+  }
+
+  return notes.join("<br>");
+}
+
+function render() {
+  document.getElementById("weekBanner").textContent = `Week ${state.weekNum} of 12 • 84.0 kg → 78.0 kg • Auto-resets every Monday`;
+
+  document.getElementById("dayTabs").innerHTML = DAYS.map(d =>
+    `<button class="${state.day === d ? 'active' : ''}" onclick="setDay('${d}')">${d}</button>`
+  ).join("");
+
+  const d = state.day;
+  const info = PLAN[d];
+  const isWknd = (d === "Sat" || d === "Sun");
+  document.getElementById("gearBtn").style.display = isWknd ? "none" : "inline-block";
+  document.getElementById("gameBtn").style.display = isWknd ? "inline-block" : "none";
+  document.getElementById("gearBtn").textContent = state.noGear ? "🧳 No-Gear Travel" : "🏋️ Dumbbells";
+  if (isWknd) {
+    document.getElementById("gameBtn").textContent = state.weekendGame[d] ? "🏐 Playing VB" : "🚶 No Game";
+  }
+
+  const targetWater = isWknd ? (state.weekendGame[d] ? 2.0 : 1.0) : info.water;
+  document.getElementById("dayTitle").textContent = info.title;
+  document.getElementById("dayMeta").textContent = `Target: ${info.kcal} • Water: ${targetWater.toFixed(1)} L`;
+
+  const suggested = isWknd ? (state.weekendGame[d] ? info.game : info.off) : (state.noGear ? info.bw : info.db);
+  document.getElementById("planRef").innerHTML = `<strong>Suggested Today:</strong> ${suggested.join(" • ")}`;
+
+  const presetSel = document.getElementById("exPreset");
+  presetSel.innerHTML = `<option value="">+ Quick-pick planned exercise or type custom...</option>` +
+    suggested.map(s => `<option value="${s.replace(/"/g, '&quot;')}">${s}</option>`).join("");
+
+  const dayEx = state.exLogs[d] || [];
+  document.getElementById("exLogList").innerHTML = dayEx.length === 0
+    ? `<div class="small">No exercises logged for ${d} yet.</div>`
+    : dayEx.map((item, idx) => `<div class="item"><span>✅ ${item}</span><button class="danger" onclick="delEx(${idx})">✕</button></div>`).join("");
+  document.getElementById("exFeedback").innerHTML = evaluateExercise(d, dayEx, isWknd);
+
+  const dayMeals = state.mealLogs[d] || [];
+  document.getElementById("mealLogList").innerHTML = dayMeals.length === 0
+    ? `<div class="small">No meals logged for ${d} yet.</div>`
+    : dayMeals.map((m, idx) => `<div class="item"><span><strong>${m.slot}:</strong> ${m.text}</span><button class="danger" onclick="delMeal(${idx})">✕</button></div>`).join("");
+  document.getElementById("dietFeedback").innerHTML = evaluateDiet(d, dayMeals);
+
+  const curW = state.water[d] || 0;
+  document.getElementById("waterTarget").textContent = targetWater.toFixed(1);
+  document.getElementById("waterLabel").textContent = `${curW.toFixed(2)} L / ${targetWater.toFixed(1)} L`;
+  document.getElementById("waterFill").style.width = `${Math.min(100, (curW / targetWater) * 100)}%`;
+
+  const latest = state.weights[state.weights.length - 1].w;
+  const lost = (84.0 - latest).toFixed(1);
+  const rem = Math.max(0, latest - 78.0).toFixed(1);
+  let msg = `Total lost: ${lost} kg (${rem} kg to 78.0 kg goal). `;
+  if (latest <= 80.2) msg += "✨ Jawline & cheek definition milestone reached!";
+  else if (latest <= 82.2) msg += "✨ Facial puffiness drop milestone reached!";
+  else msg += "Next facial milestone: ~82.0 kg (Weeks 3–4).";
+  document.getElementById("milestoneText").textContent = msg;
+
+  document.getElementById("weightTable").innerHTML = state.weights.slice().reverse().map(entry => {
+    const diff = (entry.w - 84.0).toFixed(1);
+    return `<tr><td>${entry.date}</td><td><strong>${entry.w.toFixed(1)} kg</strong></td><td>${diff > 0 ? '+' + diff : diff} kg</td></tr>`;
+  }).join("");
+}
+
+function setDay(d) { state.day = d; save(); render(); }
+function toggleGear() { state.noGear = !state.noGear; save(); render(); }
+function toggleGame() { state.weekendGame[state.day] = !state.weekendGame[state.day]; save(); render(); }
+function fillPreset() {
+  const val = document.getElementById("exPreset").value;
+  if (val) document.getElementById("exInput").value = val;
+}
+function addExercise() {
+  const inp = document.getElementById("exInput");
+  const val = inp.value.trim();
+  if (!val) return;
+  if (!state.exLogs[state.day]) state.exLogs[state.day] = [];
+  state.exLogs[state.day].push(val);
+  inp.value = "";
+  document.getElementById("exPreset").value = "";
+  save(); render();
+}
+function delEx(idx) {
+  state.exLogs[state.day].splice(idx, 1);
+  save(); render();
+}
+function addMeal() {
+  const slot = document.getElementById("mealSlot").value;
+  const inp = document.getElementById("mealInput");
+  const val = inp.value.trim();
+  if (!val) return;
+  if (!state.mealLogs[state.day]) state.mealLogs[state.day] = [];
+  state.mealLogs[state.day].push({ slot, text: val });
+  inp.value = "";
+  save(); render();
+}
+function delMeal(idx) {
+  state.mealLogs[state.day].splice(idx, 1);
+  save(); render();
+}
+function addWater(amt) { state.water[state.day] = +((state.water[state.day] || 0) + amt).toFixed(2); save(); render(); }
+function resetWater() { state.water[state.day] = 0; save(); render(); }
+function logWeight() {
+  const val = parseFloat(document.getElementById("weightInput").value);
+  if (!val || val < 40 || val > 150) return;
+  const dt = new Date().toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+  state.weights.push({ date: `Wk ${state.weekNum} (${dt})`, w: val });
+  document.getElementById("weightInput").value = "";
+  save(); render();
+}
+function clearWeights() {
+  const btn = document.getElementById("clearWBtn");
+  if (!armClearW) {
+    armClearW = true;
+    btn.textContent = "Tap Again to Clear";
+    btn.classList.add("warn-btn");
+    clearTimeout(armTimer2);
+    armTimer2 = setTimeout(() => {
+      armClearW = false;
+      btn.textContent = "Clear Log";
+      btn.classList.remove("warn-btn");
+    }, 3500);
+    return;
+  }
+  armClearW = false;
+  clearTimeout(armTimer2);
+  btn.textContent = "Clear Log";
+  btn.classList.remove("warn-btn");
+  state.weights = [{ date: "Start Baseline", w: 84.0 }];
+  save(); render();
+}
+render();
+</script>
+</body>
+</html>
